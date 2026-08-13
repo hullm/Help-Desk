@@ -25,3 +25,8 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# ---- Backups ----
+# tools/backup.sh writes database dumps and avatar archives here by default. They contain
+# every ticket, account and photograph — a public repository is not a second home for that.
+backups/

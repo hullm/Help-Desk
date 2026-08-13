@@ -1,0 +1,141 @@
+name: traefik
+
+# Reverse proxy and TLS terminator, sized for a single-host help desk deployment.
+#
+# This is a STARTING POINT, not part of the help desk itself. If you already run a proxy —
+# Traefik, Caddy, nginx — keep it and point it at the helpdesk container on port 8080
+# instead; you do not need this file at all. See SETUP.md.
+#
+# Certificates come from Let's Encrypt over the HTTP-01 challenge, which needs nothing but
+# port 80 reachable from the internet. No API tokens, no DNS provider credentials.
+#
+# Traefik owns 80 and 443. Once a service routes through here it must stop publishing its
+# own host ports — that is the whole point, and it is why the helpdesk stack publishes none.
+
+services:
+  # Traefik needs the Docker API to discover which containers to route to. The usual advice
+  # is to mount /var/run/docker.sock straight in — do not. The Docker API is root-equivalent:
+  # anything holding it can start a privileged container and own the host, and Traefik is
+  # the most exposed process you run.
+  #
+  # Adding :ro to the socket mount does NOT help. It makes the socket FILE read-only; the
+  # API behind it still accepts writes. This is a widespread misconception.
+  #
+  # This proxy sits in front with an explicit allowlist. A compromised Traefik can list
+  # containers and nothing else.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:${SOCKET_PROXY_VERSION:-0.3}
+    container_name: traefik-socket-proxy
+    restart: unless-stopped
+    environment:
+      - CONTAINERS=1
+      - NETWORKS=1
+      - SERVICES=1
+      - TASKS=1
+      # Everything else off. POST=0 blocks every mutating call.
+      - POST=0
+      - BUILD=0
+      - COMMIT=0
+      - CONFIGS=0
+      - EXEC=0
+      - IMAGES=0
+      - INFO=0
+      - NODES=0
+      - PLUGINS=0
+      - SECRETS=0
+      - SWARM=0
+      - SYSTEM=0
+      - VOLUMES=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2375/version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  traefik:
+    image: traefik:${TRAEFIK_VERSION:-v3.7.10}
+    container_name: traefik
+    restart: unless-stopped
+    depends_on:
+      socket-proxy:
+        condition: service_healthy
+
+    command:
+      # --- discovery ---
+      - --providers.docker=true
+      - --providers.docker.endpoint=tcp://socket-proxy:2375
+      # Nothing is routed unless it opts in with traefik.enable=true. Without this, every
+      # container on the host becomes reachable the moment it starts.
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=proxy
+
+      # --- entrypoints ---
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      # Plain HTTP is redirected to HTTPS. The ACME challenge is answered before this
+      # redirect applies, so certificate issuance still works.
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      # Every websecure router gets a Let's Encrypt certificate automatically.
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+
+      # --- Let's Encrypt, HTTP-01 ---
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?set ACME_EMAIL in .env}
+      - --certificatesresolvers.letsencrypt.acme.storage=/data/acme.json
+      - --certificatesresolvers.letsencrypt.acme.caserver=${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+
+      # --- observability ---
+      - --log.level=INFO
+      - --accesslog=true
+      - --accesslog.filepath=/data/access.log
+      - --ping=true
+      # The dashboard is OFF. It exposes your whole routing table; if you want it, put it
+      # behind authentication first. See SETUP.md.
+      - --api.dashboard=false
+
+    environment:
+      - TZ=${TZ:-UTC}
+
+    volumes:
+      # acme.json holds the ACME account key and every issued certificate. Traefik enforces
+      # mode 600 on it and refuses to start if it is more permissive. Never commit it.
+      - ./data:/data
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    networks:
+      - proxy
+      - socket
+
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  # Shared with the helpdesk stack. Declared external so `docker compose down` here never
+  # removes it out from under the app. Create it once:  docker network create proxy
+  proxy:
+    external: true
+    name: proxy
+  # Private link between Traefik and the socket proxy. Nothing else joins it.
+  socket:
+    driver: bridge

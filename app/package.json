@@ -1,0 +1,16 @@
+{
+  "name": "helpdesk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Help desk — tickets, per-ticket chat, tech queue, admin console",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.13.1"
+  }
+}

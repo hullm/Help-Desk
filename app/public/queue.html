@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Ticket queue</title>
+<script src="/theme-boot.js"></script>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="appbar" id="appbar"></header>
+
+<main class="page">
+  <div class="row between wrap" style="margin-bottom:.8rem">
+    <h1 style="margin:0">Ticket queue</h1>
+    <div class="row">
+      <button class="btn" id="reset">Clear filters</button>
+      <a class="btn primary" href="/index.html?new=1">New ticket</a>
+    </div>
+  </div>
+
+  <!-- Quick views. These are the one-click jumps a tech uses constantly; the detailed
+       filters below are for everything else. -->
+  <div class="chips" id="quick" style="margin-bottom:.8rem"></div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div class="field-row three" style="margin-bottom:0">
+      <div class="field" style="margin-bottom:.6rem">
+        <label for="f-search">Search</label>
+        <input type="search" id="f-search" placeholder="Words, or a ticket number">
+      </div>
+      <div class="field" style="margin-bottom:.6rem">
+        <label for="f-site">Site</label>
+        <select id="f-site"></select>
+      </div>
+      <div class="field" style="margin-bottom:.6rem">
+        <label for="f-assigned">Assigned to</label>
+        <select id="f-assigned"></select>
+      </div>
+    </div>
+    <div class="field-row three" style="margin-bottom:0">
+      <div class="field" style="margin-bottom:0">
+        <label for="f-status">Status</label>
+        <select id="f-status"></select>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="f-category">Category</label>
+        <select id="f-category"></select>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="f-priority">Priority</label>
+        <select id="f-priority"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card flush">
+    <div id="queue">
+      <div class="empty"><span class="spinner"></span></div>
+    </div>
+  </div>
+
+  <div class="row between" style="margin-top:.8rem">
+    <span class="faint" id="count"></span>
+    <div class="row">
+      <button class="btn sm" id="prev" disabled>Previous</button>
+      <button class="btn sm" id="next" disabled>Next</button>
+    </div>
+  </div>
+</main>
+
+<script src="/common.js"></script>
+<script src="/chat.js"></script>
+<script src="/queue.js"></script>
+</body>
+</html>

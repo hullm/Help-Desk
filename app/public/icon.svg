@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Help desk">
+  <rect width="64" height="64" rx="14" fill="#2563eb"/>
+  <!-- A headset: the clearest single glyph for "someone will answer this". -->
+  <path d="M32 13c-9.4 0-17 7.6-17 17v9a5 5 0 0 0 5 5h3a2 2 0 0 0 2-2V32a2 2 0 0 0-2-2h-4v-.2c0-7.2 5.8-13 13-13s13 5.8 13 13v.2h-4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4a9 9 0 0 1-9 6h-3a3 3 0 1 0 0 6h3c8 0 14.6-6.2 15-14h.1a5 5 0 0 0 4.9-5v-7c0-9.4-7.6-17-17-17z" fill="#fff" opacity=".95"/>
+</svg>

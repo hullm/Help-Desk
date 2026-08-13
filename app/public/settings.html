@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Settings</title>
+<script src="/theme-boot.js"></script>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="appbar" id="appbar"></header>
+
+<main class="page narrow">
+  <h1>Settings</h1>
+
+  <div class="card">
+    <div class="card-head"><h2>Profile</h2></div>
+
+    <div class="row" style="gap:1rem;align-items:flex-start;margin-bottom:1rem">
+      <div id="avatar-preview"></div>
+      <div class="grow">
+        <p class="faint" style="margin-top:0">
+          A photo helps technicians recognise you in chat. JPEG, PNG or WebP.
+          It is resized to 256&nbsp;pixels in your browser before it is uploaded.
+        </p>
+        <div class="row wrap">
+          <label class="btn" for="avatar-file" style="margin:0">Choose photo</label>
+          <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+          <button class="btn danger" id="avatar-remove" type="button">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="display-name">Display name</label>
+      <input type="text" id="display-name" maxlength="200">
+    </div>
+    <div class="field">
+      <label for="email">Email address</label>
+      <input type="email" id="email" disabled>
+      <div class="hint">Your address comes from the account you sign in with and cannot be changed here.</div>
+    </div>
+    <button class="btn primary" id="save-profile" type="button">Save profile</button>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Theme</h2></div>
+    <div class="theme-grid" id="themes"></div>
+  </div>
+
+  <div class="card" id="password-card">
+    <div class="card-head"><h2 id="password-title">Password</h2></div>
+    <div id="password-msg"></div>
+    <div class="field" id="current-field">
+      <label for="current-password">Current password</label>
+      <input type="password" id="current-password" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="new-password">New password</label>
+      <input type="password" id="new-password" autocomplete="new-password">
+      <div class="hint">At least 12 characters. Changing it signs out your other devices.</div>
+    </div>
+    <button class="btn primary" id="save-password" type="button">Save password</button>
+  </div>
+</main>
+
+<script src="/common.js"></script>
+<script src="/chat.js"></script>
+<script src="/settings.js"></script>
+</body>
+</html>

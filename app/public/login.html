@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Sign in</title>
+<script src="/theme-boot.js"></script>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<main class="login-wrap">
+  <div class="login-card">
+    <div class="login-head">
+      <div class="brand-mark" aria-hidden="true">HD</div>
+      <h1 id="site-name">Help Desk</h1>
+      <p class="muted" style="margin:0">Sign in to submit and track tickets.</p>
+    </div>
+
+    <div id="message" role="alert"></div>
+
+    <div id="providers"></div>
+
+    <div id="divider" class="divider hidden">or</div>
+
+    <form id="local-form" class="hidden" novalidate>
+      <div class="field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" autocomplete="username" required autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn primary block" id="submit">Sign in</button>
+    </form>
+
+    <p id="no-methods" class="muted center hidden" style="margin:1rem 0 0">
+      No sign-in method is enabled. An administrator must configure one.
+    </p>
+  </div>
+</main>
+
+<script src="/common.js"></script>
+<script src="/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# ---- Secrets ----
+# Real environment files never leave the machine. .env.example is committed instead.
+.env
+.env.*
+!.env.example
+
+# ---- Container runtime data ----
+# ./data/db is the Postgres data directory and ./data/uploads holds user avatars —
+# photographs of real people. Neither belongs in a public repository; both are covered
+# by the backup procedure in CLAUDE.md instead.
+data/
+
+# ---- Node dependencies ----
+# The image installs these at build time from package.json + package-lock.json, so a
+# tree on disk is a build artefact of whichever machine last ran npm.
+node_modules/
+
+# ---- Logs, editor and OS cruft ----
+*.log
+*~
+*.swp
+*.tmp
+*.bak
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

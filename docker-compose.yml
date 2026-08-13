@@ -1,0 +1,119 @@
+name: helpdesk
+
+# sshd.gotohull.com — help desk: ticketing, per-ticket chat, tech queue, admin console.
+#
+# Two services, app + its own Postgres, in one compose file. Same reasoning as claude-hull:
+# this database has no other consumer, so the directory backs up and moves as one unit.
+#
+# TLS needs no work. Traefik holds a wildcard *.gotohull.com from the Let's Encrypt DNS-01
+# resolver, so this hostname is covered the moment the router below exists.
+#
+# UNLIKE the other stacks on this host, this project is its own git repository published to
+# GitHub. It is gitignored from the /opt/docker-compose monorepo — see CLAUDE.md. Anything
+# added here must stay portable: no reference to sibling stacks, no host-specific paths.
+
+services:
+  db:
+    image: postgres:${PG_VERSION}
+    container_name: helpdesk-db
+    restart: unless-stopped
+
+    environment:
+      - TZ=${TZ}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in helpdesk/.env}
+      # C.UTF-8, not a language locale: glibc changes collation rules between releases and a
+      # text index built under one ordering is silently wrong under the next. This host gets
+      # dist-upgraded, and ticket search leans on those indexes.
+      - POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C.UTF-8
+
+    volumes:
+      # Mount the PARENT of PGDATA. Postgres 18 puts data at /var/lib/postgresql/18/docker;
+      # mounting the parent leaves room for a future major version's directory beside it.
+      - ./data/db:/var/lib/postgresql
+
+    shm_size: 256mb
+
+    networks:
+      - internal
+
+    healthcheck:
+      # -U/-d matter: without them pg_isready checks the default 'postgres' database as the
+      # root user and can report ready before ours exists.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -q"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build: ./app
+    container_name: helpdesk
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      - TZ=${TZ}
+      # Signs the session cookie. No fallback in code — the app refuses to boot without it.
+      - HD_AUTH_SECRET=${AUTH_SECRET:?set AUTH_SECRET in helpdesk/.env}
+      # Absolute public base URL. OAuth redirect URIs are built from this, so it must match
+      # what is registered at Google and Microsoft byte for byte, including the scheme.
+      - HD_ORIGIN=${ORIGIN:?set ORIGIN in helpdesk/.env}
+      - HD_SITE_NAME=${SITE_NAME}
+      # Bootstrap admin. Only consulted when the users table is empty; see tools/migrate.sh.
+      - HD_BOOTSTRAP_ADMIN_EMAIL=${BOOTSTRAP_ADMIN_EMAIL}
+      - HD_BOOTSTRAP_ADMIN_PASSWORD=${BOOTSTRAP_ADMIN_PASSWORD}
+      - PGHOST=helpdesk-db
+      - PGDATABASE=${POSTGRES_DB}
+      # The least-privilege application role (DML, no DDL) created by tools/migrate.sh —
+      # NOT the superuser above. Keep the two in step: migrate.sh sets this password.
+      - PGUSER=${APP_DB_USER}
+      - PGPASSWORD=${APP_DB_PASSWORD:?set APP_DB_PASSWORD in helpdesk/.env}
+
+    volumes:
+      # Avatars only. Everything else lives in Postgres. Separated from ./data/db so a
+      # database restore never has to reason about user-uploaded files.
+      - ./data/uploads:/app/uploads
+
+    networks:
+      - proxy
+      - internal
+
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.helpdesk.rule=Host(`${SITE_HOST}`)
+      - traefik.http.routers.helpdesk.entrypoints=websecure
+      - traefik.http.routers.helpdesk.tls=true
+      - traefik.http.services.helpdesk.loadbalancer.server.port=8080
+      - traefik.docker.network=proxy
+
+    healthcheck:
+      # /healthz sits outside the API prefix so a routing mistake still shows up as unhealthy.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    external: true
+    name: proxy
+  # App-to-database only. Traefik is not on this network and cannot reach Postgres.
+  internal:
+    driver: bridge
